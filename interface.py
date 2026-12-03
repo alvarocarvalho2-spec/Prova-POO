@@ -351,78 +351,157 @@ class TelaProdutos(TelaBase):
 class TelaCarrinho(TelaBase):
     def __init__(self, master):
         super().__init__(master)
-        self.titulo_secao("Seu carrinho", "Revise os itens e escolha como deseja pagar.")
-        corpo = ctk.CTkFrame(self.conteudo, fg_color="transparent"); corpo.pack(fill="both", expand=True)
-        corpo.grid_columnconfigure(0, weight=3); corpo.grid_columnconfigure(1, weight=2); corpo.grid_rowconfigure(0, weight=1)
-        painel = ctk.CTkFrame(corpo, fg_color=BRANCO, corner_radius=18, border_width=1, border_color=BORDA)
-        painel.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
-        ctk.CTkLabel(painel, text="Itens selecionados", text_color=TEXTO,
-                     font=ctk.CTkFont(size=17, weight="bold")).pack(anchor="w", padx=18, pady=16)
-        self.lista = ctk.CTkScrollableFrame(painel, fg_color="transparent"); self.lista.pack(fill="both", expand=True, padx=10)
-        self.selecionado = None
-        resumo = ctk.CTkFrame(corpo, fg_color=BRANCO, corner_radius=18, border_width=1, border_color=BORDA)
-        resumo.grid(row=0, column=1, sticky="nsew")
-        ctk.CTkLabel(resumo, text="Resumo da compra", text_color=TEXTO,
-                     font=ctk.CTkFont(size=17, weight="bold")).pack(anchor="w", padx=20, pady=(18, 20))
-        self.subtotal_label = ctk.CTkLabel(resumo, text="Subtotal: R$ 0,00", text_color=SECUNDARIO)
-        self.subtotal_label.pack(anchor="w", padx=20, pady=5)
-        self.total_label = ctk.CTkLabel(resumo, text="Total: R$ 0,00", text_color=ROSA_ESCURO,
-                                        font=ctk.CTkFont(size=22, weight="bold"))
-        self.total_label.pack(anchor="w", padx=20, pady=(5, 20))
-        ctk.CTkLabel(resumo, text="FORMA DE PAGAMENTO", text_color=SECUNDARIO,
-                     font=ctk.CTkFont(size=10, weight="bold")).pack(anchor="w", padx=20)
-        self.pagamento = ctk.CTkOptionMenu(resumo, values=["Pix", "Cartão", "Boleto"], fg_color=ROSA, button_color=ROSA_ESCURO)
-        self.pagamento.pack(fill="x", padx=20, pady=(7, 12))
-        self.parcelas = ctk.CTkOptionMenu(resumo, values=[str(i) for i in range(1, 7)], fg_color=ROSA, button_color=ROSA_ESCURO)
-        self.parcelas.pack(fill="x", padx=20, pady=(0, 15))
-        ctk.CTkButton(resumo, text="Finalizar compra", command=self.finalizar, height=44,
-                      fg_color=ROSA, hover_color=ROSA_ESCURO).pack(fill="x", padx=20, pady=6)
-        ctk.CTkButton(resumo, text="Voltar ao catálogo", command=lambda: self.app.mostrar(TelaCatalogo),
-                      fg_color=ROSA_CLARO, hover_color="#F7D4E2", text_color=ROSA_ESCURO).pack(fill="x", padx=20, pady=(2, 18))
-        self.pagamento.configure(command=self._alternar_parcelas)
-        self.atualizar()
+        self.titulo_secao("Seu carrinho", "Revise os produtos e veja o total atualizado pela forma de pagamento.")
+        corpo = ctk.CTkFrame(self.conteudo, fg_color="transparent")
+        corpo.pack(fill="both", expand=True)
+        corpo.grid_columnconfigure(0, weight=3, uniform="carrinho")
+        corpo.grid_columnconfigure(1, weight=2, uniform="carrinho")
+        corpo.grid_rowconfigure(0, weight=1)
 
-    def _carrinho(self): return self.loja.usuario_atual.carrinho
+        painel = ctk.CTkFrame(corpo, fg_color=BRANCO, corner_radius=20, border_width=1, border_color=BORDA)
+        painel.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
+        topo = ctk.CTkFrame(painel, fg_color="transparent")
+        topo.pack(fill="x", padx=20, pady=(18, 10))
+        ctk.CTkLabel(topo, text="Sua sacola", text_color=TEXTO, font=ctk.CTkFont(size=18, weight="bold")).pack(side="left")
+        self.itens_titulo = ctk.CTkLabel(topo, text="", text_color=ROSA_ESCURO, font=ctk.CTkFont(size=11, weight="bold"))
+        self.itens_titulo.pack(side="right")
+        self.lista = ctk.CTkScrollableFrame(painel, fg_color="transparent", corner_radius=12)
+        self.lista.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+
+        resumo = ctk.CTkFrame(corpo, fg_color=BRANCO, corner_radius=20, border_width=1, border_color=BORDA)
+        resumo.grid(row=0, column=1, sticky="nsew")
+        ctk.CTkLabel(resumo, text="Resumo da compra", text_color=TEXTO, font=ctk.CTkFont(size=18, weight="bold")).pack(anchor="w", padx=20, pady=(18, 3))
+        ctk.CTkLabel(resumo, text="Subtotal dos produtos", text_color=SECUNDARIO, font=ctk.CTkFont(size=11)).pack(anchor="w", padx=20, pady=(0, 4))
+        self.subtotal_label = ctk.CTkLabel(resumo, text=moeda(0), text_color=TEXTO, font=ctk.CTkFont(size=17, weight="bold"))
+        self.subtotal_label.pack(anchor="w", padx=20, pady=(0, 16))
+        ctk.CTkFrame(resumo, height=1, fg_color=BORDA).pack(fill="x", padx=20, pady=(0, 15))
+        ctk.CTkLabel(resumo, text="FORMA DE PAGAMENTO", text_color=SECUNDARIO, font=ctk.CTkFont(size=10, weight="bold")).pack(anchor="w", padx=20)
+        self.pagamento = ctk.CTkOptionMenu(resumo, values=["Pix", "Cartão", "Boleto"], command=self._alternar_parcelas, height=42, corner_radius=12, fg_color=ROSA, button_color=ROSA_ESCURO, button_hover_color=ROSA_ESCURO)
+        self.pagamento.set("Pix")
+        self.pagamento.pack(fill="x", padx=20, pady=(7, 12))
+
+        self.parcelas_area = ctk.CTkFrame(resumo, fg_color="transparent")
+        ctk.CTkLabel(self.parcelas_area, text="NÚMERO DE PARCELAS", text_color=SECUNDARIO, font=ctk.CTkFont(size=10, weight="bold")).pack(anchor="w", pady=(0, 5))
+        self.parcelas = ctk.CTkOptionMenu(self.parcelas_area, values=[str(i) for i in range(1, 7)], command=self._atualizar_resumo, height=38, corner_radius=11, fg_color=ROSA, button_color=ROSA_ESCURO)
+        self.parcelas.set("1")
+        self.parcelas.pack(fill="x")
+        self.detalhe_pagamento = ctk.CTkLabel(resumo, text="", text_color=SECUNDARIO, wraplength=280, justify="left", font=ctk.CTkFont(size=11))
+        self.detalhe_pagamento.pack(anchor="w", padx=20, pady=(0, 12))
+
+        total_area = ctk.CTkFrame(resumo, fg_color=ROSA_PALE, corner_radius=16, border_width=1, border_color=BORDA)
+        total_area.pack(fill="x", padx=20, pady=(0, 16))
+        self.total_titulo = ctk.CTkLabel(total_area, text="", text_color=ROSA_ESCURO, font=ctk.CTkFont(size=10, weight="bold"))
+        self.total_titulo.pack(anchor="w", padx=14, pady=(12, 1))
+        self.total_label = ctk.CTkLabel(total_area, text=moeda(0), text_color=ROSA_ESCURO, font=ctk.CTkFont(size=28, weight="bold"))
+        self.total_label.pack(anchor="w", padx=14, pady=(0, 12))
+        self.parcela_preview = ctk.CTkLabel(total_area, text="", text_color=SECUNDARIO, font=ctk.CTkFont(size=11))
+
+        self.finalizar_btn = ctk.CTkButton(resumo, text="Finalizar compra  →", command=self.finalizar, height=45, corner_radius=13, fg_color=ROSA, hover_color=ROSA_ESCURO, font=ctk.CTkFont(size=13, weight="bold"))
+        self.finalizar_btn.pack(fill="x", padx=20, pady=(0, 7))
+        ctk.CTkButton(resumo, text="Continuar comprando", command=lambda: self.app.mostrar(TelaCatalogo), height=39, corner_radius=12, fg_color=ROSA_CLARO, hover_color="#F7D4E2", text_color=ROSA_ESCURO).pack(fill="x", padx=20, pady=(0, 18))
+        self.atualizar()
+        self._alternar_parcelas()
+
+    def _carrinho(self):
+        return self.loja.usuario_atual.carrinho
+
+    def _objeto_pagamento(self):
+        forma = self.pagamento.get()
+        if forma == "Pix":
+            return Pix()
+        if forma == "Boleto":
+            return Boleto()
+        return Cartao(int(self.parcelas.get()))
 
     def _alternar_parcelas(self, _valor=None):
-        if self.pagamento.get() == "Cartão": self.parcelas.pack(fill="x", padx=20, pady=(0, 15))
-        else: self.parcelas.pack_forget()
+        if self.pagamento.get() == "Cartão":
+            self.parcelas_area.pack(fill="x", padx=20, pady=(0, 10))
+        else:
+            self.parcelas_area.pack_forget()
+        self._atualizar_resumo()
+
+    def _atualizar_resumo(self, _valor=None):
+        subtotal = self._carrinho().subtotal
+        forma = self.pagamento.get()
+        pagamento = self._objeto_pagamento()
+        self.subtotal_label.configure(text=moeda(subtotal))
+        self.total_titulo.configure(text=f"TOTAL PREVISTO · {forma.upper()}")
+        self.total_label.configure(text=moeda(pagamento.calcular(subtotal)))
+        if forma == "Pix":
+            detalhe = "Desconto de 5% aplicado ao subtotal."
+        elif forma == "Boleto":
+            detalhe = "Taxa fixa de R$ 2,50 incluída no total."
+        elif pagamento.parcelas >= 4:
+            detalhe = "Cartão em até 6 vezes; acréscimo de 3% a partir de 4 parcelas."
+        else:
+            detalhe = "Cartão em até 6 vezes, sem juros em até 3 parcelas."
+        self.detalhe_pagamento.configure(text=detalhe)
+        if forma == "Cartão":
+            self.parcela_preview.configure(text=f"{pagamento.parcelas}x de {moeda(pagamento.valor_parcela(subtotal))} por parcela")
+            if not self.parcela_preview.winfo_manager():
+                self.parcela_preview.pack(anchor="w", padx=14, pady=(0, 12))
+        else:
+            self.parcela_preview.pack_forget()
 
     def atualizar(self):
-        for w in self.lista.winfo_children(): w.destroy()
-        carrinho = self._carrinho()
-        for item in carrinho.itens:
-            linha = ctk.CTkFrame(self.lista, fg_color=ROSA_PALE, corner_radius=12); linha.pack(fill="x", padx=5, pady=5)
-            info = ctk.CTkFrame(linha, fg_color="transparent"); info.pack(side="left", fill="x", expand=True, padx=12, pady=10)
-            ctk.CTkLabel(info, text=item.produto.nome, text_color=TEXTO,
-                         font=ctk.CTkFont(size=13, weight="bold")).pack(anchor="w")
-            ctk.CTkLabel(info, text=f"{item.quantidade} × {moeda(item.preco_unitario)} = {moeda(item.subtotal)}",
-                         text_color=SECUNDARIO, font=ctk.CTkFont(size=10)).pack(anchor="w")
-            botoes = ctk.CTkFrame(linha, fg_color="transparent"); botoes.pack(side="right", padx=8)
-            ctk.CTkButton(botoes, text="−", width=30, command=lambda cod=item.produto.codigo, q=item.quantidade: self.alterar(cod, q-1)).pack(side="left", padx=2)
-            ctk.CTkButton(botoes, text="+", width=30, command=lambda cod=item.produto.codigo, q=item.quantidade: self.alterar(cod, q+1)).pack(side="left", padx=2)
-            ctk.CTkButton(botoes, text="Remover", width=65, fg_color=ROSA_CLARO, hover_color="#F7D4E2",
-                          text_color=ROSA_ESCURO, command=lambda cod=item.produto.codigo: self.remover(cod)).pack(side="left", padx=3)
-        self.subtotal_label.configure(text=f"Subtotal: {moeda(carrinho.subtotal)}")
-        self.total_label.configure(text=f"Total: {moeda(carrinho.subtotal)}")
+        for widget in self.lista.winfo_children():
+            widget.destroy()
+        itens = self._carrinho().itens
+        unidades = sum(item.quantidade for item in itens)
+        self.itens_titulo.configure(text=f"{unidades} unidade{'s' if unidades != 1 else ''}")
+        if not itens:
+            vazio = ctk.CTkFrame(self.lista, fg_color=ROSA_PALE, corner_radius=18)
+            vazio.pack(fill="x", padx=6, pady=8)
+            ctk.CTkLabel(vazio, text="♡", text_color=ROSA, font=ctk.CTkFont(size=40, weight="bold")).pack(pady=(18, 2))
+            ctk.CTkLabel(vazio, text="Sua sacola está vazia", text_color=TEXTO, font=ctk.CTkFont(size=15, weight="bold")).pack(pady=3)
+            ctk.CTkLabel(vazio, text="Escolha seus produtos favoritos no catálogo.", text_color=SECUNDARIO, font=ctk.CTkFont(size=11)).pack(pady=(0, 18))
+            self.finalizar_btn.configure(state="disabled")
+        else:
+            self.finalizar_btn.configure(state="normal")
+            simbolos = {"Eletronico": "✧", "Alimento": "♡", "Roupa": "✿"}
+            for item in itens:
+                linha = ctk.CTkFrame(self.lista, fg_color=ROSA_PALE, corner_radius=15)
+                linha.pack(fill="x", padx=6, pady=6)
+                icone = ctk.CTkFrame(linha, fg_color=ROSA_CLARO, corner_radius=12, width=48, height=48)
+                icone.pack(side="left", padx=(10, 8), pady=10)
+                icone.pack_propagate(False)
+                ctk.CTkLabel(icone, text=simbolos.get(item.produto.categoria, "♡"), text_color=ROSA_ESCURO, font=ctk.CTkFont(size=23, weight="bold")).pack(expand=True)
+                info = ctk.CTkFrame(linha, fg_color="transparent")
+                info.pack(side="left", fill="both", expand=True, pady=10)
+                ctk.CTkLabel(info, text=item.produto.nome, text_color=TEXTO, font=ctk.CTkFont(size=13, weight="bold"), anchor="w", wraplength=230).pack(anchor="w")
+                ctk.CTkLabel(info, text=f"{item.produto.categoria} · {moeda(item.preco_unitario)} cada", text_color=SECUNDARIO, font=ctk.CTkFont(size=10), anchor="w").pack(anchor="w", pady=(3, 0))
+                controles = ctk.CTkFrame(linha, fg_color="transparent")
+                controles.pack(side="right", padx=10, pady=8)
+                ctk.CTkLabel(controles, text=moeda(item.subtotal), text_color=ROSA_ESCURO, font=ctk.CTkFont(size=14, weight="bold")).pack(anchor="e", pady=(0, 4))
+                qtd_area = ctk.CTkFrame(controles, fg_color=BRANCO, corner_radius=10)
+                qtd_area.pack(anchor="e")
+                ctk.CTkButton(qtd_area, text="−", width=28, height=28, corner_radius=8, fg_color=ROSA_CLARO, hover_color="#F7D4E2", text_color=ROSA_ESCURO, command=lambda cod=item.produto.codigo, q=item.quantidade: self.alterar(cod, q - 1)).pack(side="left", padx=3, pady=3)
+                ctk.CTkLabel(qtd_area, text=str(item.quantidade), width=22, text_color=TEXTO, font=ctk.CTkFont(size=12, weight="bold")).pack(side="left")
+                ctk.CTkButton(qtd_area, text="+", width=28, height=28, corner_radius=8, fg_color=ROSA, hover_color=ROSA_ESCURO, command=lambda cod=item.produto.codigo, q=item.quantidade: self.alterar(cod, q + 1)).pack(side="left", padx=3, pady=3)
+                ctk.CTkButton(controles, text="Remover", width=68, height=24, corner_radius=8, fg_color="transparent", hover_color=ROSA_CLARO, text_color=VERMELHO, font=ctk.CTkFont(size=10, weight="bold"), command=lambda cod=item.produto.codigo: self.remover(cod)).pack(anchor="e", pady=(3, 0))
+        self._atualizar_resumo()
 
     def alterar(self, codigo, qtd):
-        try: self.loja.alterar_quantidade_carrinho(codigo, qtd); self.atualizar()
-        except Exception as exc: self.erro(exc)
+        try:
+            self.loja.alterar_quantidade_carrinho(codigo, qtd)
+            self.atualizar()
+        except Exception as exc:
+            self.erro(exc)
 
     def remover(self, codigo):
-        try: self.loja.remover_do_carrinho(codigo); self.atualizar()
-        except Exception as exc: self.erro(exc)
+        try:
+            self.loja.remover_do_carrinho(codigo)
+            self.atualizar()
+        except Exception as exc:
+            self.erro(exc)
 
     def finalizar(self):
         try:
-            forma = self.pagamento.get()
-            pagamento = Pix() if forma == "Pix" else Boleto() if forma == "Boleto" else Cartao(int(self.parcelas.get()))
-            venda = self.loja.finalizar_compra(pagamento)
+            venda = self.loja.finalizar_compra(self._objeto_pagamento())
             self.sucesso(f"Compra finalizada!\nTotal pago: {moeda(venda.total)}\nPagamento: {venda.forma_pagamento.descricao}")
             self.app.mostrar(TelaCatalogo)
-        except Exception as exc: self.erro(exc)
-
+        except Exception as exc:
+            self.erro(exc)
 
 class TelaHistorico(TelaBase):
     def __init__(self, master):
