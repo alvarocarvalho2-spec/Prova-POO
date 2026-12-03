@@ -415,7 +415,7 @@ class TelaCarrinho(TelaBase):
 
     def _alternar_parcelas(self, _valor=None):
         if self.pagamento.get() == "Cartão":
-            self.parcelas_area.pack(fill="x", padx=20, pady=(0, 10))
+            self.parcelas_area.pack(before=self.detalhe_pagamento, fill="x", padx=20, pady=(0, 10))
         else:
             self.parcelas_area.pack_forget()
         self._atualizar_resumo()
